@@ -1,0 +1,7 @@
+variable,window,pearson_r,n
+temperature,wind_monthly,0.13007124738901804,2642
+salinity,wind_monthly,-0.19662349301204607,2710
+spiciness,wind_monthly,-0.011379996309423266,2642
+temperature,chlorophyll_monthly,0.06932899158715002,2434
+salinity,chlorophyll_monthly,-0.0008059250106156001,2491
+spiciness,chlorophyll_monthly,0.05912280333532099,2434

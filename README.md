@@ -1,47 +1,27 @@
-# MLML MS 274 Class Project: Satellite Wind, Ocean Color, and Machine Learning
+# MS274 Class Project
 
-## Abstract
+This project seeks to see how well the UCSC California Current and Access OM2 WOMBAT ocean models are at describing observed oceanographic conditions, including temperature, salinity, and spiciness, then seeks test where these models break down, by comparing potential error sources, such as primary production or wind-forcing, or submesoscaleeddies.
 
-This project uses satellite-derived wind and ocean color to examine physical and biological variability around CTD casts and validate a Regional Ocean Modeling System (ROMS) model for biological use in my thesis. My thesis examines relationships between dissolved oxygen (DO), spiciness, and larval *Sebastes* species. In order to validate the ROMS model, I will compare CTD casts to ROMS-modeled spiciness and DO in a depth band around 50 m from 1998–2016. However, CTD casts can be influenced by local conditions that the model's coarse resolution may not show, like submesoscale eddies <1 km in scale that its 1 km grid cannot resolve. This project seeks to determine whether these local factors are affecting an individual CTD cast, while also comparing modeled temperature and salinity with the observations. Because I have around 9,500 casts to evaluate, I will use machine learning to make a framework that automates inclusion/exclusion of CTD casts based on the presence of sub-1 km submesoscale eddies.
+The kessouri et al 2021 ROMS model was dropped in favor of UCSC CCA and Access OM2 WOMBAT for greater temporal and spatial coverage of the CCA, plus these models assimilate real world data, and thus may be more likely to spawn eddies at the specific locations they may occur. The ROMS-ctd comparison code is designed to be adaptable, and can be used for future models if needed.
 
-I will use satellite wind and chlorophyll-a data to examine whether recent wind forcing and phytoplankton variability differ between the CTD classes and are associated with differences between observed and modeled DO. Wind provides context for mixing and upwelling, while ocean color describes surface phytoplankton conditions. Phytoplankton production can increase DO, while respiration and decomposition of organic matter can decrease DO below the surface, as described by Kessouri et al. (2024). Comparing these satellite observations with the machine-learning classifications will connect surface variability to the CTD profiles and the model's performance near 50 m.
+Start Jupyter in `notebooks/project/`. Data and result paths below are relative to that directory. Use differnt kernels for notebooks 02, and 04 because of package conflicts.
 
-## Project Outline
+| Number | Notebook | Purpose |
+| --- | --- | --- |
+| 01 | [Download UCSC ROMS](notebooks/project/01_download_ucsc_roms.ipynb) | Physical-model archive |
+| 02 | [Download ACCESS–OM2/WOMBAT](notebooks/project/02_download_access_wombat.ipynb) | Separate monthly physical and biogeochemical archive |
+| 03 | [Download satellite data](notebooks/project/03_download_data.ipynb) | Wind and chlorophyll context |
+| 04 | [WOD–ROMS comparison](notebooks/project/04_WOD_comparison.ipynb) | Match observations and export PCM inputs |
+| 05 | [Profile classification](notebooks/project/05_roms_ctd_pcm.ipynb) | CTD-only PCM and model comparison |
+| 06 | [Circulation maps](notebooks/project/06_roms_ctd_eddy_maps.ipynb) | Selected held-out CTD examples |
+| 07 | [Bottom-layer movies](notebooks/project/07_roms_bottom_movies.ipynb) | Model-only maps and movies |
+| Supplementary | [Paired profiles](notebooks/project/paired_profiles.ipynb) | Map the CTD and glider profiles paired with each model in notebook 04 |
+| Supplementary | [Seafloor depth differences](notebooks/project/map_depth.ipynb) | Compare the local 1-arc-minute ETOPO 2022 grid with UCSC ROMS and ACCESS-OM2-01 bathymetry |
 
-### Datasets
+Notebook 04 reads the WOD CTD and glider files from `data/wod/ocldb1796337308.376819/extracted/` and the UCSC grid and monthly files from `data/ucsc_physical/`. The two example UCSC profiles are in `data/ucsc_physical/profiles/`.
 
-- CTD casts from CalCOFI, Plumes and Blooms (UCSB), and RREAS with temperature, salinity, and dissolved oxygen, 1998–2016.
+Notebook 01 downloads the UCSC files. Notebook 02 prepares the ACCESS bottom fields under `data/access-om2-wombat/bottom_1980-01_2023-12/`. The monthly temperature and salinity files are in `physical_bottom_32_49_-127.5_-115/` and the oxygen series is in `analysis/bottom_oxygen.nc`. Notebook 03 supplies wind and chlorophyll under `data/wind/` and `data/chlorophyll_monthly/`. Map coastlines are in `data/cartopy/`.
 
-![CTD Cast Inventory](ctd_inventory.png)
+With these inputs present, run 04, then 05 for profile classification and 06 for the circulation maps. Notebook 07 uses the UCSC archive from 01 and the monthly ACCESS bottom files from 02. Comparison outputs are saved under `results/ucsc/` and `results/access_om2_wombat/`.
 
-- The 1 km ROMS model outputs associated with Kessouri et al. (2024) for DO, salinity, and temperature, with spiciness calculated from temperature and salinity.
-- Satellite data, with both sources covering the 1998–2016 study period:
-  - **Wind:** [RSS CCMP Version 3.1](https://www.remss.com/measurements/ccmp/), providing six-hourly surface wind vectors at 10 m on a 0.25° grid. 
-  - **Ocean color:** [ESA Ocean Colour Climate Change Initiative (OC-CCI) Version 6.0](https://www.oceancolour.org/thredds/catalog-cci.html?dataset=CCI_ALL-v6.0-1km-DAILY), providing daily surface chlorophyll-a on a 1 km grid from multiple ocean-color satellites (Sathyendranath et al., 2019). 
-
-### Figures
-
-1. Maps of satellite chlorophyll-a with wind vectors and CTD cast locations, colored by machine-learning class, for selected cruises.
-2. Plots of buoyancy versus depth for submesoscale and non-submesoscale classes labeled by the machine-learning models.
-3. Density plots of the observed-versus-modeled error for salinity, temperature, and dissolved oxygen for accepted casts.
-4. Distributions of preceding wind and chlorophyll conditions by CTD class, alongside DO error, to show how satellite-observed variability relates to the classifications and model comparison.
-
-### Overall Approach
-
-1. Match satellite wind and chlorophyll data to CTD cast locations and dates. Summarize alongshore wind over the preceding 3 and 7 days and chlorophyll over the preceding 7 and 14 days. These windows will provide starting points for comparing recent forcing and biological variability. Apply the satellite products' quality flags and record valid coverage, retaining cloud-obscured chlorophyll as missing data.
-2. Identify submesoscale eddies based on CTD casts using the profile classification model (PCM) framework described by Yao et al. (2025) to detect differences in depth–buoyancy plots.
-3. Train an unsupervised convolutional neural network (CNN) to identify larger (>1 km) submesoscale eddies that can be seen in the ROMS model. Use separate cruises for training and testing the machine-learning framework.
-4. Test whether the PCM can identify larger submesoscale eddies observed in the ROMS model.
-5. If so, use the PCM framework to exclude smaller (<1 km) submesoscale eddies from the ROMS comparison.
-6. Compare standard-deviation-corrected root mean square error (RMSE) of the ROMS model against accepted CTD casts to determine how well the model predicts larger-scale dynamics.
-7. Compare satellite-derived wind and chlorophyll conditions between CTD classes and examine their relationships with observed DO and ROMS–CTD DO error. Account for season and region when comparing classes. This analysis will test whether recent wind forcing and surface phytoplankton variability help explain the conditions associated with accepted and excluded casts.
-
-## References
-
-Kessouri, F., Sutula, M. A., Bianchi, D., Ho, M., Damien, P., McWilliams, J. C., Frieder, C. A., Renault, L., Frenzel, H., McLaughlin, K., & Deutsch, C. (2024). Cross-shore transport and eddies promote large scale response to urban eutrophication. *Scientific Reports, 14*, 7240. [https://doi.org/10.1038/s41598-024-57626-6](https://doi.org/10.1038/s41598-024-57626-6)
-
-Remote Sensing Systems. (2024). *RSS CCMP 6-hourly 10 meter surface winds Level 4 Version 3.1* [Data set]. NASA Physical Oceanography Distributed Active Archive Center. [https://doi.org/10.5067/CCMP-6HW10M-L4V31](https://doi.org/10.5067/CCMP-6HW10M-L4V31)
-
-Sathyendranath, S., et al. (2019). An ocean-colour time series for use in climate studies: The experience of the Ocean-Colour Climate Change Initiative (OC-CCI). *Sensors, 19*(19), 4285. [https://doi.org/10.3390/s19194285](https://doi.org/10.3390/s19194285)
-
-Yao, L., Taylor, J. R., Jones, D. C., & Bachman, S. D. (2025). Identifying ocean submesoscale activity from vertical density profiles using machine learning. *Earth and Space Science, 12*(1), e2022EA002618. [https://doi.org/10.1029/2022EA002618](https://doi.org/10.1029/2022EA002618)
+Oceanographic observations (XBT, MBT, CTD and Gliders) are downloaded from the [NOAA World Ocean Database](https://www.ncei.noaa.gov/access/world-ocean-database-select/dbsearch.html) with bias correction applied for XBT and MBT casts, although XBT and MBT are not used at this time.
